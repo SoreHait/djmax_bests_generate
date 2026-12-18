@@ -43,7 +43,8 @@ DLC_COLOR = {
     "GC": "#51eefe",
     "MD": "#fe3db3",
     "OGK": "#81fb52",
-    "VL5": "#ffffff"
+    "VL5": "#ffffff",
+    "VS1": "#f4e5f1"
 }
 
 BMODE_COLOR = {
