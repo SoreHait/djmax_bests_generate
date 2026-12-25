@@ -1,6 +1,8 @@
 # DJMAX Score Image Generator
 
-This library use [V-ARCHIVE](https://v-archive.net/) as data source.
+This library use following data sources.
+- [V-ARCHIVE](https://v-archive.net/)
+- [鳕烩查分器](https://djmax.xh0721.cn/) [wip]
 
 ## Top 100 Generators
 

@@ -3,7 +3,9 @@ from random import random
 from PIL import Image, ImageDraw, ImageFont
 from math import ceil
 
-from ... import models, constants, api_handler, util
+from .. import constants, util
+from ... import models
+from ...models.data_sources.api_definition_interface import APIDefinitionInterface
 
 
 ASSET_PATH = os.path.join(os.path.dirname(__file__), "assets")
@@ -42,19 +44,20 @@ def __generate_single_song_sync(idx: int, card_type: str, song: models.DMSong, c
 
     return bg
 
-async def generate_single_song(idx: int, card_type: str, song: models.DMSong) -> Image.Image:
-    with await api_handler.get_cover(song.songid) as cover:
+async def generate_single_song(idx: int, card_type: str, song: models.DMSong, api: APIDefinitionInterface) -> Image.Image:
+    with await api.handler.get_cover(song.songid) as cover:
         img = await asyncio.to_thread(__generate_single_song_sync, idx, card_type, song, cover)
     return img
 
 
-async def assemble_song_cards(songs: list[models.DMSong], card_type: str) -> Image.Image | None:
+
+async def assemble_song_cards(songs: list[models.DMSong], card_type: str, api: APIDefinitionInterface) -> Image.Image | None:
     gap = 20
     layout_width = 5
     bg = None
 
     for idx, song in enumerate(songs):
-        with await generate_single_song(idx + 1, card_type, song) as song_image:
+        with await generate_single_song(idx + 1, card_type, song, api) as song_image:
             if bg is None:
                 bg = Image.new(
                     "RGBA",
@@ -119,7 +122,8 @@ def assemble_background(data: models.DMBests, is_max: bool) -> Image.Image:
     draw.text((2520, 3295), f"{data.total_new_djpower:.4f}", font=font_rg, fill='white', anchor="mm")
     draw.text((2850, 3315), f"{data.total_new_djpower_raw:.4f}", font=font_rg_s, fill='white', anchor="mm")
 
-    conv_const, maxpower = api_handler.get_convert_constant(data.bmode)
+    conv_const, maxpower = data.api.handler.get_convert_constant(data.bmode)
     draw.text((570, 4553), f"{conv_const:.8f} ({maxpower:.2f})", font=font_lt, fill='white', anchor="ls")
+    draw.text((345, 4625), data.api.readable_name, font=font_lt, fill='white', anchor="ls")
 
     return bg

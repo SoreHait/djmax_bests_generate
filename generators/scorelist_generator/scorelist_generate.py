@@ -1,9 +1,10 @@
 import asyncio
 from PIL import Image
 
-from ... import models, constants
 from . import header_renderers, songs_renderers
 from .components import assemble_background
+from .. import constants
+from ... import models
 
 
 async def generate_scorelist_by_level(data: models.DMScorelist) -> Image.Image:
@@ -38,7 +39,7 @@ async def generate_scorelist_by_pack(data: models.DMScorelist, pack_name: str) -
     return bg
 
 
-async def generate_scorelist_pp(data: models.DMScorelist) -> Image.Image:
+async def generate_scorelist_by_pp(data: models.DMScorelist) -> Image.Image:
     bg = await asyncio.to_thread(assemble_background, data)
 
     header_renderers.render_header_pp(data, bg)

@@ -1,5 +1,5 @@
 import os
-from decimal import ROUND_FLOOR, Decimal
+from decimal import Decimal
 from PIL import Image, ImageDraw
 from PIL.ImageFont import FreeTypeFont
 from functools import partial
@@ -92,20 +92,3 @@ def assemble_diff_strip_base(*, is_sc: bool, level_from: int | Decimal, level_to
 assemble_diff_strip_level = partial(assemble_diff_strip_base, level_from=1, draw_range_indicator=False)
 assemble_diff_strip_range = partial(assemble_diff_strip_base, draw_range_indicator=True)
 assemble_diff_strip_blank = partial(assemble_diff_strip_base, level_from=-1, level_to=-1, draw_range_indicator=False)
-
-
-def diff_coeff(diff: int, is_sc: bool) -> int:
-    if is_sc:
-        if diff <= 8:
-            return diff + 22
-        else:
-            return (diff - 8) * 2 + 30
-    else:
-        return diff * 2
-
-def djpower_pp(coeff: int) -> Decimal:
-    return coeff * Decimal('2.22') + Decimal('2.31')
-
-
-def cut_digits(num: Decimal, digit: int) -> Decimal:
-    return num.quantize(Decimal(f'0.{"0" * (digit - 1)}1'), rounding=ROUND_FLOOR)

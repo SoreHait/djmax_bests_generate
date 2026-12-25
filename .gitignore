@@ -1,9 +1,12 @@
-test*
+test_script.py
+test
 __pycache__
 covers
 cache
 .DS_Store
-djmax_bests/generators/bests_generator/assets/emblem_bg/*
-!djmax_bests/generators/bests_generator/assets/emblem_bg/Max\ DJPower.png
+generators/bests_generator/assets/emblem_bg/*
+!generators/bests_generator/assets/emblem_bg/Max\ DJPower.png
 .vscode
 .idea
+.env
+.temp
