@@ -1,4 +1,4 @@
-import urllib.parse
+import logging, urllib.parse
 from PIL import Image
 from decimal import Decimal
 
@@ -13,6 +13,8 @@ from ..util import (
 from ..api_handler_interface import APIHandlerInterface
 
 
+logger = logging.getLogger(__name__)
+
 COVER_PATH = COVER_ROOT / "varchive"
 CACHE_PATH = CACHE_ROOT / "varchive"
 check_and_create_dirs(COVER_PATH, CACHE_PATH)
@@ -23,14 +25,14 @@ async def get_cover(songid: int) -> Image.Image:
         return Image.open(img_path)
 
     url = f"https://v-archive.net/s3/images/jackets/{songid}.jpg"
-    print(f'Fetching cover {songid}')
+    logger.info(f'Fetching cover {songid}')
     response = await get_with_retry_async(url)
     if response.status_code == 200:
         with open(img_path, 'wb') as f:
             f.write(response.content)
         return Image.open(img_path)
     else:
-        print(f'Failed to get cover {songid}')
+        logger.warning(f'Failed to get cover {songid}')
         return Image.new('RGB', (80, 80), color='black')
 
 def get_convert_constant(bmode: int) -> tuple[Decimal, Decimal]:
@@ -40,7 +42,7 @@ def get_convert_constant(bmode: int) -> tuple[Decimal, Decimal]:
             maxpower = Decimal(f.read().strip())
             return Decimal("10000.0000") / maxpower, maxpower
 
-    print(f'maxpower cache for {bmode}b invalidated, fetching new one')
+    logger.info(f'maxpower cache for {bmode}b invalidated, fetching new one')
     url = f"https://v-archive.net/api/v2/archive/DEV/djClass/{bmode}"
     response = get_with_retry(url)
     response.raise_for_status()
@@ -56,7 +58,7 @@ async def fetch_song_db() -> "data_models.VASongDB":
         with open(db_path, 'r', encoding='utf-8') as f:
             return data_models.VASongDB.model_validate_json(f.read())
 
-    print("songdb cache invalidated, fetching new one")
+    logger.info("songdb cache invalidated, fetching new one")
     url = "https://v-archive.net/db/v2/songs.json"
     response = await get_with_retry_async(url)
     response.raise_for_status()
@@ -71,7 +73,7 @@ async def fetch_dlc_list() -> "data_models.VADLCList":
         with open(dlc_path, 'r', encoding='utf-8') as f:
             return VADLCList.model_validate_json(f.read())
 
-    print("dlc list cache invalidated, fetching new one")
+    logger.info("dlc list cache invalidated, fetching new one")
     url = "https://v-archive.net/db/dlcs.json"
     response = await get_with_retry_async(url)
     response.raise_for_status()
@@ -86,7 +88,7 @@ def __build_req_url(username: str, bmode: int, **kwargs) -> str:
 
 async def fetch_bests(username: str, bmode: int) -> tuple["data_models.VAResponse", "data_models.VAResponse"]:
     from .data_models import VAResponse
-    print(f'Fetching bests for {username} - {bmode}b')
+    logger.info(f'Fetching bests for {username} - {bmode}b')
     url_basic = __build_req_url(
         username,
         bmode,
@@ -114,7 +116,7 @@ async def fetch_bests(username: str, bmode: int) -> tuple["data_models.VARespons
 
 async def fetch_scorelist(username: str, bmode: int, is_sc: bool, level: int) -> "data_models.VAResponse":
     from .data_models import VAResponse
-    print(f'Fetching scorelist for {username} - {bmode}b - {"SC" if is_sc else "^SC"} - level {level}')
+    logger.info(f'Fetching scorelist for {username} - {bmode}b - {"SC" if is_sc else "^SC"} - level {level}')
     url = __build_req_url(
         username,
         bmode,
@@ -129,7 +131,7 @@ async def fetch_scorelist(username: str, bmode: int, is_sc: bool, level: int) ->
 
 async def fetch_scorelist_new(username: str, bmode: int, diff: str) -> "data_models.VAResponse":
     from .data_models import VAResponse
-    print(f'Fetching scorelist for {username} - {bmode}b - NEW - {diff}')
+    logger.info(f'Fetching scorelist for {username} - {bmode}b - NEW - {diff}')
     url = __build_req_url(
         username,
         bmode,
@@ -143,7 +145,7 @@ async def fetch_scorelist_new(username: str, bmode: int, diff: str) -> "data_mod
 
 async def fetch_scorelist_pack(username: str, bmode: int, diff: str, pack: str) -> "data_models.VAResponse":
     from .data_models import VAResponse
-    print(f'Fetching scorelist for {username} - {bmode}b - {pack} - {diff}')
+    logger.info(f'Fetching scorelist for {username} - {bmode}b - {pack} - {diff}')
     url = __build_req_url(
         username,
         bmode,
@@ -157,7 +159,7 @@ async def fetch_scorelist_pack(username: str, bmode: int, diff: str, pack: str) 
 
 async def fetch_scorelist_pp(username: str, bmode: int) -> "data_models.VAResponse":
     from .data_models import VAResponse
-    print(f'Fetching PP scorelist for {username} - {bmode}b')
+    logger.info(f'Fetching PP scorelist for {username} - {bmode}b')
     url = __build_req_url(
         username,
         bmode,

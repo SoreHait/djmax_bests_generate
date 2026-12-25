@@ -5,11 +5,14 @@ from outside the djmax_bests_generate folder.
 """
 
 
-import asyncio, os
+import asyncio, logging, os
 from pathlib import Path
 
 from ..models.data_sources.api_handler_interface import APIHandlerInterface
 
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 sem = asyncio.Semaphore(15)
 
@@ -40,7 +43,7 @@ async def main():
             if f'{song.songid}.jpg' not in exist_covers:
                 inexist_covers.append(song.songid)
 
-        print(f'{len(inexist_covers)} covers to fetch')
+        logger.info(f'{len(inexist_covers)} covers to fetch')
         await asyncio.gather(*[worker(songid, api_def.handler) for songid in inexist_covers])
 
 asyncio.run(main())
