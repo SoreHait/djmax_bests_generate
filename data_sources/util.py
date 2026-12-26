@@ -3,8 +3,8 @@ import httpx
 from pathlib import Path
 
 
-CACHE_ROOT = Path(__file__).parents[2] / 'cache'
-COVER_ROOT = Path(__file__).parents[2] / 'covers'
+CACHE_ROOT = Path(__file__).parents[1] / 'cache'
+COVER_ROOT = Path(__file__).parents[1] / 'covers'
 
 def check_and_create_dirs(*dirs):
     for dir in dirs:
