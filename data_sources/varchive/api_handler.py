@@ -2,7 +2,6 @@ import logging, urllib.parse
 from PIL import Image
 from decimal import Decimal
 
-from . import data_models
 from ..util import (
     COVER_ROOT,
     CACHE_ROOT,
@@ -12,6 +11,9 @@ from ..util import (
 )
 from ..api_handler_interface import APIHandlerInterface
 
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from . import data_models
 
 logger = logging.getLogger(__name__)
 
@@ -53,10 +55,11 @@ def get_convert_constant(bmode: int) -> tuple[Decimal, Decimal]:
     return Decimal("10000.0000") / maxpower, maxpower
 
 async def fetch_song_db() -> "data_models.VASongDB":
+    from .data_models import VASongDB
     db_path = CACHE_PATH / 'songs.json'
     if db_path.exists():
         with open(db_path, 'r', encoding='utf-8') as f:
-            return data_models.VASongDB.model_validate_json(f.read())
+            return VASongDB.model_validate_json(f.read())
 
     logger.info("songdb cache invalidated, fetching new one")
     url = "https://v-archive.net/db/v2/songs.json"
@@ -64,7 +67,7 @@ async def fetch_song_db() -> "data_models.VASongDB":
     response.raise_for_status()
     with open(db_path, 'w', encoding='utf-8') as f:
         f.write(response.text)
-    return data_models.VASongDB.model_validate_json(response.text)
+    return VASongDB.model_validate_json(response.text)
 
 async def fetch_dlc_list() -> "data_models.VADLCList":
     from .data_models import VADLCList

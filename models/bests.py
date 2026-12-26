@@ -3,11 +3,11 @@ from decimal import Decimal
 
 from . import util
 from .song_db import DMSongDB
-from .data_sources.varchive.data_models import VAResponse
-from .data_sources.varchive import api_handler as va_api_handler
-from .data_sources.varchive.api_definition import VAAPIDefinition
+from ..data_sources.varchive.data_models import VAResponse
+from ..data_sources.varchive import api_handler as va_api_handler
+from ..data_sources.varchive.api_definition import VAAPIDefinition
 
-from .data_sources.api_definition_interface import APIDefinitionInterface
+from ..data_sources.api_definition_interface import APIDefinitionInterface
 
 
 class DMSong(BaseModel):

@@ -5,7 +5,7 @@ from math import ceil
 
 from .. import constants, util
 from ... import models
-from ...models.data_sources.api_definition_interface import APIDefinitionInterface
+from ...data_sources.api_definition_interface import APIDefinitionInterface
 
 
 ASSET_PATH = os.path.join(os.path.dirname(__file__), "assets")

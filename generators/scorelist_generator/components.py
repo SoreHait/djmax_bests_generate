@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw, ImageFont
 from . import constants as component_constants
 from .. import constants
 from ... import models
-from ...models.data_sources.api_definition_interface import APIDefinitionInterface
+from ...data_sources.api_definition_interface import APIDefinitionInterface
 
 
 def __generate_single_song_sync(draw_pattern_text: bool, song: models.DMSongSimple, cover: Image.Image) -> Image.Image:

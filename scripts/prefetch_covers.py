@@ -8,7 +8,7 @@ from outside the djmax_bests_generate folder.
 import asyncio, logging, os
 from pathlib import Path
 
-from ..models.data_sources.api_handler_interface import APIHandlerInterface
+from ..data_sources.api_handler_interface import APIHandlerInterface
 
 
 logging.basicConfig(level=logging.INFO)
@@ -21,8 +21,8 @@ async def worker(songid, api_handler: type[APIHandlerInterface]):
         await api_handler.get_cover(songid)
 
 
-from ..models.data_sources.varchive.api_definition import VAAPIDefinition
-from ..models.data_sources.xh.api_definition import XHAPIDefinition
+from ..data_sources.varchive.api_definition import VAAPIDefinition
+from ..data_sources.xh.api_definition import XHAPIDefinition
 from ..models.song_db import DMSongDB
 from ..cache_manage import remove_cache
 
