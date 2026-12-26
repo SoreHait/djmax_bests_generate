@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 from PIL import Image
 from decimal import Decimal
+from typing import Any
 
 
 class APIHandlerInterface(ABC):
@@ -11,5 +12,5 @@ class APIHandlerInterface(ABC):
 
     @staticmethod
     @abstractmethod
-    def get_convert_constant(bmode: int) -> tuple[Decimal, Decimal]:
+    def get_convert_constant(bmode: int, *, with_credential: Any) -> tuple[Decimal, Decimal]:
         pass

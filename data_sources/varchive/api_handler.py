@@ -11,7 +11,7 @@ from ..util import (
 )
 from ..api_handler_interface import APIHandlerInterface
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from . import data_models
 
@@ -181,5 +181,5 @@ class VAAPIHandler(APIHandlerInterface):
         return await get_cover(song_id)
 
     @staticmethod
-    def get_convert_constant(bmode: int) -> tuple[Decimal, Decimal]:
+    def get_convert_constant(bmode: int, *, with_credential: Any) -> tuple[Decimal, Decimal]:
         return get_convert_constant(bmode)

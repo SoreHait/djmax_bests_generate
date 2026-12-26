@@ -1,5 +1,6 @@
 from PIL import Image
 from decimal import Decimal
+from typing import Any
 
 from ..api_handler_interface import APIHandlerInterface
 
@@ -10,5 +11,5 @@ class XHAPIHandler(APIHandlerInterface):
         pass
 
     @staticmethod
-    def get_convert_constant(bmode: int) -> tuple[Decimal, Decimal]:
+    def get_convert_constant(bmode: int, *, with_credential: Any) -> tuple[Decimal, Decimal]:
         pass
