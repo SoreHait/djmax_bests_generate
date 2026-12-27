@@ -234,8 +234,7 @@ class DMScorelist(BaseModel):
                 else:
                     new_floor = DMScorelistFloor(
                         floor_constant=floor_constant,
-                        # pyrefly: ignore [bad-argument-type]
-                        floor_diff=floor_diff, # type: ignore
+                        floor_diff=floor_diff,
                         songs=[dm_song_simple]
                     )
                     floors.append(new_floor)

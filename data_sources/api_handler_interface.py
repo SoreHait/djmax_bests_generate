@@ -12,5 +12,5 @@ class APIHandlerInterface(ABC):
 
     @staticmethod
     @abstractmethod
-    def get_convert_constant(bmode: int, *, with_credential: Any) -> tuple[Decimal, Decimal]:
+    async def get_convert_constant(bmode: int, *, with_credential: Any) -> tuple[Decimal, Decimal]:
         pass

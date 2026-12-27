@@ -6,7 +6,6 @@ from ..util import (
     COVER_ROOT,
     CACHE_ROOT,
     check_and_create_dirs,
-    get_with_retry,
     get_with_retry_async
 )
 from ..api_handler_interface import APIHandlerInterface
@@ -20,6 +19,8 @@ logger = logging.getLogger(__name__)
 COVER_PATH = COVER_ROOT / "varchive"
 CACHE_PATH = CACHE_ROOT / "varchive"
 check_and_create_dirs(COVER_PATH, CACHE_PATH)
+EXTRA_HEADERS = {"Content-Type": "application/json"}
+
 
 async def get_cover(songid: int) -> Image.Image:
     img_path = COVER_PATH / f'{songid}.jpg'
@@ -28,7 +29,7 @@ async def get_cover(songid: int) -> Image.Image:
 
     url = f"https://v-archive.net/s3/images/jackets/{songid}.jpg"
     logger.info(f'Fetching cover {songid}')
-    response = await get_with_retry_async(url)
+    response = await get_with_retry_async(url, extra_headers=EXTRA_HEADERS)
     if response.status_code == 200:
         with open(img_path, 'wb') as f:
             f.write(response.content)
@@ -37,7 +38,7 @@ async def get_cover(songid: int) -> Image.Image:
         logger.warning(f'Failed to get cover {songid}')
         return Image.new('RGB', (80, 80), color='black')
 
-def get_convert_constant(bmode: int) -> tuple[Decimal, Decimal]:
+async def get_convert_constant(bmode: int) -> tuple[Decimal, Decimal]:
     maxpower_file = CACHE_PATH / f'maxpower_{bmode}.txt'
     if maxpower_file.exists():
         with open(maxpower_file, 'r') as f:
@@ -46,7 +47,7 @@ def get_convert_constant(bmode: int) -> tuple[Decimal, Decimal]:
 
     logger.info(f'maxpower cache for {bmode}b invalidated, fetching new one')
     url = f"https://v-archive.net/api/v2/archive/DEV/djClass/{bmode}"
-    response = get_with_retry(url)
+    response = await get_with_retry_async(url, extra_headers=EXTRA_HEADERS)
     response.raise_for_status()
     data = response.json()
     with open(maxpower_file, 'w') as f:
@@ -63,7 +64,7 @@ async def fetch_song_db() -> "data_models.VASongDB":
 
     logger.info("songdb cache invalidated, fetching new one")
     url = "https://v-archive.net/db/v2/songs.json"
-    response = await get_with_retry_async(url)
+    response = await get_with_retry_async(url, extra_headers=EXTRA_HEADERS)
     response.raise_for_status()
     with open(db_path, 'w', encoding='utf-8') as f:
         f.write(response.text)
@@ -78,7 +79,7 @@ async def fetch_dlc_list() -> "data_models.VADLCList":
 
     logger.info("dlc list cache invalidated, fetching new one")
     url = "https://v-archive.net/db/dlcs.json"
-    response = await get_with_retry_async(url)
+    response = await get_with_retry_async(url, extra_headers=EXTRA_HEADERS)
     response.raise_for_status()
     with open(dlc_path, 'w', encoding='utf-8') as f:
         f.write(response.text)
@@ -108,9 +109,9 @@ async def fetch_bests(username: str, bmode: int) -> tuple["data_models.VARespons
         order = "desc",
         limit = "30"
     )
-    response_basic = await get_with_retry_async(url_basic)
+    response_basic = await get_with_retry_async(url_basic, extra_headers=EXTRA_HEADERS)
     response_basic.raise_for_status()
-    response_new = await get_with_retry_async(url_new)
+    response_new = await get_with_retry_async(url_new, extra_headers=EXTRA_HEADERS)
     response_new.raise_for_status()
 
     va_resp_basic = VAResponse.model_validate_json(response_basic.text)
@@ -127,7 +128,7 @@ async def fetch_scorelist(username: str, bmode: int, is_sc: bool, level: int) ->
         levelMin = level,
         levelMax = level
     )
-    response = await get_with_retry_async(url)
+    response = await get_with_retry_async(url, extra_headers=EXTRA_HEADERS)
     response.raise_for_status()
     va_resp = VAResponse.model_validate_json(response.text)
     return va_resp
@@ -141,7 +142,7 @@ async def fetch_scorelist_new(username: str, bmode: int, diff: str) -> "data_mod
         pattern = diff,
         newTab = "true"
     )
-    response = await get_with_retry_async(url)
+    response = await get_with_retry_async(url, extra_headers=EXTRA_HEADERS)
     response.raise_for_status()
     va_resp = VAResponse.model_validate_json(response.text)
     return va_resp
@@ -155,7 +156,7 @@ async def fetch_scorelist_pack(username: str, bmode: int, diff: str, pack: str) 
         pattern = diff,
         dlc = pack
     )
-    response = await get_with_retry_async(url)
+    response = await get_with_retry_async(url, extra_headers=EXTRA_HEADERS)
     response.raise_for_status()
     va_resp = VAResponse.model_validate_json(response.text)
     return va_resp
@@ -169,7 +170,7 @@ async def fetch_scorelist_pp(username: str, bmode: int) -> "data_models.VARespon
         sort = "score",
         order = "desc"
     )
-    response = await get_with_retry_async(url)
+    response = await get_with_retry_async(url, extra_headers=EXTRA_HEADERS)
     response.raise_for_status()
     va_resp = VAResponse.model_validate_json(response.text)
     return va_resp
@@ -181,5 +182,5 @@ class VAAPIHandler(APIHandlerInterface):
         return await get_cover(song_id)
 
     @staticmethod
-    def get_convert_constant(bmode: int, *, with_credential: Any) -> tuple[Decimal, Decimal]:
-        return get_convert_constant(bmode)
+    async def get_convert_constant(bmode: int, *, with_credential: Any) -> tuple[Decimal, Decimal]:
+        return await get_convert_constant(bmode)

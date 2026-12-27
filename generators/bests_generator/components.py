@@ -122,8 +122,7 @@ def assemble_background(data: models.DMBests, is_max: bool) -> Image.Image:
     draw.text((2520, 3295), f"{data.total_new_djpower:.4f}", font=font_rg, fill='white', anchor="mm")
     draw.text((2850, 3315), f"{data.total_new_djpower_raw:.4f}", font=font_rg_s, fill='white', anchor="mm")
 
-    conv_const, maxpower = data.api.handler.get_convert_constant(data.bmode, with_credential=data.carried_credential)
-    draw.text((570, 4553), f"{conv_const:.8f} ({maxpower:.2f})", font=font_lt, fill='white', anchor="ls")
+    draw.text((570, 4553), f"{data.convert_constant:.8f} ({data.maxpower:.2f})", font=font_lt, fill='white', anchor="ls")
     draw.text((345, 4625), data.api.readable_name, font=font_lt, fill='white', anchor="ls")
 
     return bg

@@ -1,6 +1,5 @@
 from pydantic import BaseModel
 from decimal import Decimal
-from typing import Any
 
 from . import util
 from .song_db import DMSongDB
@@ -24,8 +23,9 @@ class DMSong(BaseModel):
 class DMBests(BaseModel):
     username: str
     api: APIDefinitionInterface
-    carried_credential: Any
     bmode: int
+    convert_constant: Decimal
+    maxpower: Decimal
     basic: list[DMSong]
     new: list[DMSong]
 
@@ -72,17 +72,12 @@ class DMBests(BaseModel):
         return retval if retval != 0 else Decimal(0)
 
     @property
-    def __convert_constant(self) -> Decimal:
-        convert_constant, _ = self.api.handler.get_convert_constant(self.bmode, with_credential=self.carried_credential)
-        return convert_constant
-
-    @property
     def total_basic_djpower(self) -> Decimal:
-        return util.cut_digits(self.total_basic_djpower_raw * self.__convert_constant, 4)
+        return util.cut_digits(self.total_basic_djpower_raw * self.convert_constant, 4)
 
     @property
     def total_new_djpower(self) -> Decimal:
-        return util.cut_digits(self.total_new_djpower_raw * self.__convert_constant, 4)
+        return util.cut_digits(self.total_new_djpower_raw * self.convert_constant, 4)
 
     @property
     def total_djpower_raw(self) -> Decimal:
@@ -90,27 +85,11 @@ class DMBests(BaseModel):
 
     @property
     def total_djpower(self) -> Decimal:
-        ret_val = util.cut_digits(self.total_djpower_raw * self.__convert_constant, 4)
+        ret_val = util.cut_digits(self.total_djpower_raw * self.convert_constant, 4)
         if ret_val > Decimal("10000.0000"):
             return Decimal("10000.0000")
         return ret_val
 
-
-    def __add__(self, other: "DMBests") -> "DMBests":
-        if self.api != other.api:
-            raise ValueError("Cannot combine DMBests from different APIs.")
-        if self.carried_credential != other.carried_credential:
-            raise ValueError("Cannot combine DMBests with different credentials, this might cause unexpected behavior.")
-        combined_basic = self.basic + other.basic
-        combined_new = self.new + other.new
-        return DMBests(
-            username=self.username,
-            api=self.api,
-            carried_credential=self.carried_credential,
-            bmode=self.bmode,
-            basic=combined_basic,
-            new=combined_new
-        )
 
     def organize(self):
         self.basic.sort(key=lambda song: song.djpower, reverse=True)
@@ -122,7 +101,8 @@ class DMBests(BaseModel):
 
 
     @classmethod
-    def __make_from_va_response(cls, va_resp_basic: VAResponse, va_resp_new: VAResponse) -> "DMBests":
+    def __make_from_va_response(cls, va_resp_basic: VAResponse, va_resp_new: VAResponse,
+                                convert_constant: Decimal, maxpower: Decimal) -> "DMBests":
         basic_songs = []
         new_songs = []
 
@@ -151,8 +131,9 @@ class DMBests(BaseModel):
         obj = cls(
             username=va_resp_basic.nickname,
             api=VAAPIDefinition(),
-            carried_credential=None,
             bmode=va_resp_basic.button,
+            convert_constant=convert_constant,
+            maxpower=maxpower,
             basic=basic_songs,
             new=new_songs
         )
@@ -162,11 +143,13 @@ class DMBests(BaseModel):
     @classmethod
     async def player_bests_from_va(cls, username: str, bmode: int) -> "DMBests":
         va_resp_basic, va_resp_new = await va_api_handler.fetch_bests(username, bmode)
-        return cls.__make_from_va_response(va_resp_basic, va_resp_new)
+        convert_constant, maxpower = await VAAPIDefinition().handler.get_convert_constant(va_resp_basic.button, with_credential=None)
+        return cls.__make_from_va_response(va_resp_basic, va_resp_new, convert_constant, maxpower)
 
 
     @classmethod
-    def __make_theoretical_bests(cls, bmode: int, song_db: DMSongDB, api: APIDefinitionInterface, *, credential: Any) -> "DMBests":
+    def __make_theoretical_bests(cls, bmode: int, song_db: DMSongDB, api: APIDefinitionInterface,
+                                 convert_constant: Decimal, maxpower: Decimal) -> "DMBests":
         basic_songs = []
         new_songs = []
 
@@ -194,8 +177,9 @@ class DMBests(BaseModel):
         obj = cls(
             username="Max DJPower",
             api=api,
-            carried_credential=credential,
             bmode=bmode,
+            convert_constant=convert_constant,
+            maxpower=maxpower,
             basic=basic_songs,
             new=new_songs
         )
@@ -205,4 +189,6 @@ class DMBests(BaseModel):
     @classmethod
     async def theoretical_bests_from_va(cls, bmode: int) -> "DMBests":
         song_db = await DMSongDB.from_va()
-        return cls.__make_theoretical_bests(bmode, song_db, VAAPIDefinition(), credential=None)
+        api = VAAPIDefinition()
+        convert_constant, maxpower = await api.handler.get_convert_constant(bmode, with_credential=None)
+        return cls.__make_theoretical_bests(bmode, song_db, api, convert_constant, maxpower)

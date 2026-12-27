@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 from decimal import Decimal
-from typing import TypeAlias
+from typing import TypeAlias, Literal
 
 from ..data_sources.varchive import api_handler as va_api_handler
 from ..data_sources.varchive import data_models as va_data_models
@@ -10,7 +10,10 @@ from ..data_sources.varchive.api_definition import VAAPIDefinition
 
 
 # (songid, diff) -> (level, dlc_code), for song filtering
-DMSongDBMatches: TypeAlias = dict[tuple[int, str], tuple[Decimal, str]]
+DMSongDBMatches: TypeAlias = dict[
+    tuple[int, Literal["NM", "HD", "MX", "SC"]],
+    tuple[Decimal, str]
+]
 
 
 class DMSongDBDiff(BaseModel):

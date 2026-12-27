@@ -10,3 +10,4 @@ generators/bests_generator/assets/emblem_bg/*
 .idea
 .env
 .temp
+data_sources/xh/config.py
