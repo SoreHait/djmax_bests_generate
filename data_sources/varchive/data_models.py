@@ -31,6 +31,11 @@ class VAResponse(BaseModel):
     # count: int
     records: list[VARecord]
 
+class VADJClass(BaseModel):
+    djPowerSum: Decimal
+    djPowerConversion: Decimal
+    maxDjPower: Decimal
+
 class VASongDBDiff(BaseModel):
     level: int
     floorName: Decimal | None = None

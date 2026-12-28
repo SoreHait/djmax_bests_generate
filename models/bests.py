@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from . import util
 from .song_db import DMSongDB
-from ..data_sources.varchive.data_models import VAResponse
+from ..data_sources.varchive.data_models import VAResponse, VADJClass
 from ..data_sources.varchive import api_handler as va_api_handler
 from ..data_sources.varchive.api_definition import VAAPIDefinition
 
@@ -24,42 +24,12 @@ class DMBests(BaseModel):
     username: str
     api: APIDefinitionInterface
     bmode: int
-    convert_constant: Decimal
-    maxpower: Decimal
+    provided_total_djpower_raw: Decimal | None = None
+    provided_maxpower: Decimal | None = None
+    allowed_calculate_maxpower: bool = False
+    total_djpower: Decimal
     basic: list[DMSong]
     new: list[DMSong]
-
-    @property
-    def basic_len(self) -> int:
-        return len(self.basic)
-
-    @property
-    def new_len(self) -> int:
-        return len(self.new)
-
-    @property
-    def basic_min_djpower(self) -> Decimal:
-        if not self.basic or self.basic_len < 70:
-            return Decimal(0)
-        return min(self.basic, key=lambda song: song.djpower).djpower
-
-    @property
-    def basic_max_djpower(self) -> Decimal:
-        if not self.basic:
-            return Decimal(0)
-        return max(self.basic, key=lambda song: song.djpower).djpower
-
-    @property
-    def new_min_djpower(self) -> Decimal:
-        if not self.new or self.new_len < 30:
-            return Decimal(0)
-        return min(self.new, key=lambda song: song.djpower).djpower
-
-    @property
-    def new_max_djpower(self) -> Decimal:
-        if not self.new:
-            return Decimal(0)
-        return max(self.new, key=lambda song: song.djpower).djpower
 
     @property
     def total_basic_djpower_raw(self) -> Decimal:
@@ -72,6 +42,24 @@ class DMBests(BaseModel):
         return retval if retval != 0 else Decimal(0)
 
     @property
+    def total_djpower_raw(self) -> Decimal:
+        if self.provided_total_djpower_raw is not None:
+            return self.provided_total_djpower_raw
+        return self.total_basic_djpower_raw + self.total_new_djpower_raw
+
+    @property
+    def maxpower(self) -> Decimal:
+        if self.provided_maxpower is not None:
+            return self.provided_maxpower
+        if self.allowed_calculate_maxpower:
+            return self.total_djpower_raw
+        raise ValueError("Maxpower is not provided and calculation is not allowed")
+
+    @property
+    def convert_constant(self) -> Decimal:
+        return  Decimal("10000.0000") / self.maxpower
+
+    @property
     def total_basic_djpower(self) -> Decimal:
         return util.cut_digits(self.total_basic_djpower_raw * self.convert_constant, 4)
 
@@ -79,30 +67,18 @@ class DMBests(BaseModel):
     def total_new_djpower(self) -> Decimal:
         return util.cut_digits(self.total_new_djpower_raw * self.convert_constant, 4)
 
-    @property
-    def total_djpower_raw(self) -> Decimal:
-        return self.total_basic_djpower_raw + self.total_new_djpower_raw
-
-    @property
-    def total_djpower(self) -> Decimal:
-        ret_val = util.cut_digits(self.total_djpower_raw * self.convert_constant, 4)
-        if ret_val > Decimal("10000.0000"):
-            return Decimal("10000.0000")
-        return ret_val
-
 
     def organize(self):
         self.basic.sort(key=lambda song: song.djpower, reverse=True)
         self.new.sort(key=lambda song: song.djpower, reverse=True)
-        if self.basic_len > 70:
+        if len(self.basic) > 70:
             self.basic = self.basic[:70]
-        if self.new_len > 30:
+        if len(self.new) > 30:
             self.new = self.new[:30]
 
 
     @classmethod
-    def __make_from_va_response(cls, va_resp_basic: VAResponse, va_resp_new: VAResponse,
-                                convert_constant: Decimal, maxpower: Decimal) -> "DMBests":
+    def __make_from_va_response(cls, va_resp_basic: VAResponse, va_resp_new: VAResponse, va_dj_class: VADJClass) -> "DMBests":
         basic_songs = []
         new_songs = []
 
@@ -132,8 +108,9 @@ class DMBests(BaseModel):
             username=va_resp_basic.nickname,
             api=VAAPIDefinition(),
             bmode=va_resp_basic.button,
-            convert_constant=convert_constant,
-            maxpower=maxpower,
+            provided_total_djpower_raw=va_dj_class.djPowerSum,
+            provided_maxpower=va_dj_class.maxDjPower,
+            total_djpower=va_dj_class.djPowerConversion,
             basic=basic_songs,
             new=new_songs
         )
@@ -143,13 +120,12 @@ class DMBests(BaseModel):
     @classmethod
     async def player_bests_from_va(cls, username: str, bmode: int) -> "DMBests":
         va_resp_basic, va_resp_new = await va_api_handler.fetch_bests(username, bmode)
-        convert_constant, maxpower = await VAAPIDefinition().handler.get_convert_constant(va_resp_basic.button, with_credential=None)
-        return cls.__make_from_va_response(va_resp_basic, va_resp_new, convert_constant, maxpower)
+        va_dj_class = await va_api_handler.fetch_dj_class(username, bmode)
+        return cls.__make_from_va_response(va_resp_basic, va_resp_new, va_dj_class)
 
 
     @classmethod
-    def __make_theoretical_bests(cls, bmode: int, song_db: DMSongDB, api: APIDefinitionInterface,
-                                 convert_constant: Decimal, maxpower: Decimal) -> "DMBests":
+    def __make_theoretical_bests(cls, bmode: int, song_db: DMSongDB, api: APIDefinitionInterface) -> "DMBests":
         basic_songs = []
         new_songs = []
 
@@ -178,8 +154,8 @@ class DMBests(BaseModel):
             username="Max DJPower",
             api=api,
             bmode=bmode,
-            convert_constant=convert_constant,
-            maxpower=maxpower,
+            allowed_calculate_maxpower=True,
+            total_djpower=Decimal("10000.0000"),
             basic=basic_songs,
             new=new_songs
         )
@@ -190,5 +166,4 @@ class DMBests(BaseModel):
     async def theoretical_bests_from_va(cls, bmode: int) -> "DMBests":
         song_db = await DMSongDB.from_va()
         api = VAAPIDefinition()
-        convert_constant, maxpower = await api.handler.get_convert_constant(bmode, with_credential=None)
-        return cls.__make_theoretical_bests(bmode, song_db, api, convert_constant, maxpower)
+        return cls.__make_theoretical_bests(bmode, song_db, api)

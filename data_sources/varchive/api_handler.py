@@ -1,6 +1,5 @@
 import logging, urllib.parse
 from PIL import Image
-from decimal import Decimal
 
 from ..util import (
     COVER_ROOT,
@@ -10,7 +9,7 @@ from ..util import (
 )
 from ..api_handler_interface import APIHandlerInterface
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from . import data_models
 
@@ -38,22 +37,6 @@ async def get_cover(songid: int) -> Image.Image:
         logger.warning(f'Failed to get cover {songid}')
         return Image.new('RGB', (80, 80), color='black')
 
-async def get_convert_constant(bmode: int) -> tuple[Decimal, Decimal]:
-    maxpower_file = CACHE_PATH / f'maxpower_{bmode}.txt'
-    if maxpower_file.exists():
-        with open(maxpower_file, 'r') as f:
-            maxpower = Decimal(f.read().strip())
-            return Decimal("10000.0000") / maxpower, maxpower
-
-    logger.info(f'maxpower cache for {bmode}b invalidated, fetching new one')
-    url = f"https://v-archive.net/api/v2/archive/DEV/djClass/{bmode}"
-    response = await get_with_retry_async(url, extra_headers=EXTRA_HEADERS)
-    response.raise_for_status()
-    data = response.json()
-    with open(maxpower_file, 'w') as f:
-        f.write(str(data["maxDjPower"]))
-    maxpower = Decimal(str(data["maxDjPower"]))
-    return Decimal("10000.0000") / maxpower, maxpower
 
 async def fetch_song_db() -> "data_models.VASongDB":
     from .data_models import VASongDB
@@ -175,12 +158,16 @@ async def fetch_scorelist_pp(username: str, bmode: int) -> "data_models.VARespon
     va_resp = VAResponse.model_validate_json(response.text)
     return va_resp
 
+async def fetch_dj_class(username: str, bmode: int) -> "data_models.VADJClass":
+    from .data_models import VADJClass
+    logger.info(f'Fetching DJ class for {username} - {bmode}b')
+    url = f"https://v-archive.net/api/v2/archive/{username}/djClass/{bmode}"
+    response = await get_with_retry_async(url, extra_headers=EXTRA_HEADERS)
+    response.raise_for_status()
+    va_resp = VADJClass.model_validate_json(response.text)
+    return va_resp
 
 class VAAPIHandler(APIHandlerInterface):
     @staticmethod
     async def get_cover(song_id: int) -> Image.Image:
         return await get_cover(song_id)
-
-    @staticmethod
-    async def get_convert_constant(bmode: int, *, with_credential: Any) -> tuple[Decimal, Decimal]:
-        return await get_convert_constant(bmode)

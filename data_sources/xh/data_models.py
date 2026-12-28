@@ -28,6 +28,12 @@ class XHCatalog(BaseModel):
     def __add__(self, other: "XHCatalog") -> "XHCatalog":
         return XHCatalog(items=self.items + other.items)
 
+    def get_song_by_id(self, song_id: int) -> XHCatalogItem | None:
+        for item in self.items:
+            if item.song_no == song_id:
+                return item
+        return None
+
 
 class XHDJClass(BaseModel):
     score: Decimal
@@ -43,6 +49,7 @@ class XHRecord(BaseModel):
     djpower: Decimal
     floor_name: Decimal
     pack_id: str
+    new_group: bool
 
     @property
     def sanitized_pack_id(self) -> str:
@@ -57,9 +64,16 @@ class XHBests(BaseModel):
 
 
 class XHSnapshot(BaseModel):
-    version: str
+    version: str | None
     next_cursor: str | None
     items: list[XHRecord]
+
+    def __add__(self, other: "XHSnapshot") -> "XHSnapshot":
+        return XHSnapshot(
+            version=self.version or other.version,
+            next_cursor=other.next_cursor,
+            items=self.items + other.items
+        )
 
 
 class XHPackItem(BaseModel):
@@ -69,3 +83,16 @@ class XHPackItem(BaseModel):
     @property
     def sanitized_pack_id(self) -> str:
         return self.pack_id.removeprefix("djmax-pack-")
+
+class XHPacks(BaseModel):
+    items: list[XHPackItem]
+
+    def get_name_by_id(self, pack_id: str) -> str | None:
+        for item in self.items:
+            if item.sanitized_pack_id == pack_id:
+                return item.name
+        return None
+
+
+class XHMe(BaseModel):
+    nickname: str
