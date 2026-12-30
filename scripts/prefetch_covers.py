@@ -28,7 +28,7 @@ from ..cache_manage import remove_cache
 
 apis = [
     (VAAPIDefinition(), DMSongDB.from_va),
-    # (XHAPIDefinition(), DMSongDB.from_xh)
+    (XHAPIDefinition(), DMSongDB.from_xh)
 ]
 
 async def main():

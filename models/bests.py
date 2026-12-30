@@ -1,11 +1,17 @@
 from pydantic import BaseModel
 from decimal import Decimal
+from typing import Any
 
 from . import util
 from .song_db import DMSongDB
+
 from ..data_sources.varchive.data_models import VAResponse, VADJClass
 from ..data_sources.varchive import api_handler as va_api_handler
 from ..data_sources.varchive.api_definition import VAAPIDefinition
+
+from ..data_sources.xh.data_models import XHMe, XHBests, XHRecord
+from ..data_sources.xh import api_handler as xh_api_handler
+from ..data_sources.xh.api_definition import XHAPIDefinition
 
 from ..data_sources.api_definition_interface import APIDefinitionInterface
 
@@ -79,10 +85,8 @@ class DMBests(BaseModel):
 
     @classmethod
     def __make_from_va_response(cls, va_resp_basic: VAResponse, va_resp_new: VAResponse, va_dj_class: VADJClass) -> "DMBests":
-        basic_songs = []
-        new_songs = []
-
-        def __make_list(va_response: VAResponse, is_new: bool):
+        def __make_list(va_response: VAResponse) -> list[DMSong]:
+            songs = []
             for record in va_response.records:
                 if (record.score is None) or (record.maxCombo is None) or (record.score < Decimal("90.00")):
                     continue
@@ -96,13 +100,11 @@ class DMBests(BaseModel):
                     djpower=record.djpower,
                     dlc_code=record.dlcCode
                 )
-                if is_new:
-                    new_songs.append(dm_song)
-                else:
-                    basic_songs.append(dm_song)
+                songs.append(dm_song)
+            return songs
 
-        __make_list(va_resp_basic, False)
-        __make_list(va_resp_new, True)
+        basic_songs = __make_list(va_resp_basic)
+        new_songs = __make_list(va_resp_new)
 
         obj = cls(
             username=va_resp_basic.nickname,
@@ -122,6 +124,46 @@ class DMBests(BaseModel):
         va_resp_basic, va_resp_new = await va_api_handler.fetch_bests(username, bmode)
         va_dj_class = await va_api_handler.fetch_dj_class(username, bmode)
         return cls.__make_from_va_response(va_resp_basic, va_resp_new, va_dj_class)
+
+
+    @classmethod
+    async def __make_from_xh_bests(cls, xh_me: XHMe, xh_bests: XHBests) -> "DMBests":
+        def __make_list(xh_records: list[XHRecord]) -> list[DMSong]:
+            songs = []
+            for record in xh_records:
+                dm_song = DMSong(
+                    songid=record.song_no,
+                    title=record.name,
+                    pattern=record.difficulty,
+                    level=record.level,
+                    score=Decimal(record.accuracy) / 100,
+                    max_combo=record.max_combo,
+                    djpower=record.djpower,
+                    dlc_code=record.sanitized_pack_id
+                )
+                songs.append(dm_song)
+            return songs
+
+        basic_songs = __make_list(xh_bests.basic_records)
+        new_songs = __make_list(xh_bests.new_records)
+
+        obj = cls(
+            username=xh_me.nickname,
+            api=XHAPIDefinition(),
+            bmode=xh_bests.keys,
+            provided_total_djpower_raw=xh_bests.djpower_sum,
+            provided_maxpower=xh_bests.dj_class.maximum,
+            total_djpower=xh_bests.dj_class.score,
+            basic=basic_songs,
+            new=new_songs
+        )
+        obj.organize()
+        return obj
+
+    @classmethod
+    async def player_bests_from_xh(cls, credential: Any, bmode: int) -> "DMBests":
+        xh_me, xh_bests = await xh_api_handler.fetch_bests(credential, bmode)
+        return await cls.__make_from_xh_bests(xh_me, xh_bests)
 
 
     @classmethod
@@ -166,4 +208,10 @@ class DMBests(BaseModel):
     async def theoretical_bests_from_va(cls, bmode: int) -> "DMBests":
         song_db = await DMSongDB.from_va()
         api = VAAPIDefinition()
+        return cls.__make_theoretical_bests(bmode, song_db, api)
+
+    @classmethod
+    async def theoretical_bests_from_xh(cls, bmode: int) -> "DMBests":
+        song_db = await DMSongDB.from_xh()
+        api = XHAPIDefinition()
         return cls.__make_theoretical_bests(bmode, song_db, api)

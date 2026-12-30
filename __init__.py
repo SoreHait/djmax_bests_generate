@@ -7,9 +7,14 @@ from .generate_va import (
     generate_scorelist_pp_va
 )
 
-# from .generate_xh import (
-
-# )
+from .generate_xh import (
+    generate_bests_xh,
+    generate_bests_theoretical_xh,
+    generate_scorelist_xh,
+    generate_scorelist_new_xh,
+    generate_scorelist_pack_xh,
+    generate_scorelist_pp_xh
+)
 
 from .models.dlc_list import (
     DMDLCList
@@ -28,7 +33,12 @@ __all__ = [
     "generate_scorelist_pack_va",
     "generate_scorelist_pp_va",
 
-    # xh generators here
+    "generate_bests_xh",
+    "generate_bests_theoretical_xh",
+    "generate_scorelist_xh",
+    "generate_scorelist_new_xh",
+    "generate_scorelist_pack_xh",
+    "generate_scorelist_pp_xh",
 
     "DMDLCList",
 

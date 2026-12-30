@@ -146,6 +146,8 @@ async def fetch_scorelist_pack(username: str, bmode: int, diff: str, pack: str) 
 
 async def fetch_scorelist_pp(username: str, bmode: int) -> "data_models.VAResponse":
     from .data_models import VAResponse
+    from decimal import Decimal
+
     logger.info(f'Fetching PP scorelist for {username} - {bmode}b')
     url = __build_req_url(
         username,
@@ -156,7 +158,12 @@ async def fetch_scorelist_pp(username: str, bmode: int) -> "data_models.VARespon
     response = await get_with_retry_async(url, extra_headers=EXTRA_HEADERS)
     response.raise_for_status()
     va_resp = VAResponse.model_validate_json(response.text)
-    return va_resp
+    filtered_resp = VAResponse(
+        nickname=va_resp.nickname,
+        button=va_resp.button,
+        records=[record for record in va_resp.records if record.score is not None and record.score == Decimal("100.00")]
+    )
+    return filtered_resp
 
 async def fetch_dj_class(username: str, bmode: int) -> "data_models.VADJClass":
     from .data_models import VADJClass

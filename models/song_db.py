@@ -4,9 +4,12 @@ from typing import TypeAlias, Literal
 
 from ..data_sources.varchive import api_handler as va_api_handler
 from ..data_sources.varchive import data_models as va_data_models
+from ..data_sources.varchive.api_definition import VAAPIDefinition
+
+from ..data_sources.xh import api_handler as xh_api_handler
+from ..data_sources.xh.api_definition import XHAPIDefinition
 
 from ..data_sources.api_definition_interface import APIDefinitionInterface
-from ..data_sources.varchive.api_definition import VAAPIDefinition
 
 
 # (songid, diff) -> (level, dlc_code), for song filtering
@@ -37,6 +40,10 @@ class DMSongDBBMode(BaseModel):
     SC: DMSongDBDiff | None
 
     @classmethod
+    def get_empty(cls) -> "DMSongDBBMode":
+        return cls(NM=None, HD=None, MX=None, SC=None)
+
+    @classmethod
     def from_va(cls, va_bmode: va_data_models.VASongDBBMode) -> "DMSongDBBMode":
         return cls(
             NM=DMSongDBDiff.from_va(va_bmode.NM),
@@ -50,6 +57,15 @@ class DMSongDBPatterns(BaseModel):
     BMode_5: DMSongDBBMode
     BMode_6: DMSongDBBMode
     BMode_8: DMSongDBBMode
+
+    @classmethod
+    def get_empty(cls) -> "DMSongDBPatterns":
+        return cls(
+            BMode_4=DMSongDBBMode.get_empty(),
+            BMode_5=DMSongDBBMode.get_empty(),
+            BMode_6=DMSongDBBMode.get_empty(),
+            BMode_8=DMSongDBBMode.get_empty()
+        )
 
     @classmethod
     def from_va(cls, va_patterns: va_data_models.VASongDBPatterns) -> "DMSongDBPatterns":
@@ -144,3 +160,23 @@ class DMSongDB(BaseModel):
             )
             obj.root.append(dm_entry)
         return obj
+
+    @classmethod
+    async def from_xh(cls) -> "DMSongDB":
+        xh_catalog = await xh_api_handler.fetch_catalog()
+
+        song_db = cls(root=[], api=XHAPIDefinition())
+        for item in xh_catalog.items:
+            entry = DMSongDBEntry(
+                songid=item.song_no,
+                title=item.name,
+                dlc_code=item.sanitized_pack_id,
+                is_new=item.is_new_song,
+                patterns=DMSongDBPatterns.get_empty()
+            )
+            for chart in item.charts:
+                db_bmode: DMSongDBBMode = getattr(entry.patterns, f"BMode_{chart.keys}")
+                db_diff = DMSongDBDiff(level=chart.level, constant=chart.fit_constant)
+                setattr(db_bmode, chart.difficulty, db_diff)
+            song_db.root.append(entry)
+        return song_db

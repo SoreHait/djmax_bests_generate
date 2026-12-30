@@ -7,11 +7,11 @@ class XHCatalogItemChart(BaseModel):
     keys: int
     difficulty: str
     level: int
-    fit_constant: Decimal
+    fit_constant: Decimal | None
 
 class XHCatalogItem(BaseModel):
     name: str
-    composer: str
+    # composer: str
     pack_id: str
     cover: str
     song_no: int
@@ -47,7 +47,7 @@ class XHRecord(BaseModel):
     accuracy: int
     max_combo: bool
     djpower: Decimal
-    floor_name: Decimal
+    floor_name: Decimal | None
     pack_id: str
     new_group: bool
 
