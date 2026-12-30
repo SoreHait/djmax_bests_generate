@@ -37,10 +37,10 @@ async def main():
     for api_def, song_db_fetcher in apis:
         db = await song_db_fetcher()
         cover_path = Path(__file__).parents[1] / "covers" / api_def.identifier
-        exist_covers = os.listdir(cover_path)
+        exist_covers = {Path(file).stem for file in os.listdir(cover_path)}
         inexist_covers = []
         for song in db.root:
-            if f'{song.songid}.jpg' not in exist_covers:
+            if str(song.songid) not in exist_covers:
                 inexist_covers.append(song.songid)
 
         logger.info(f'{len(inexist_covers)} covers to fetch')
